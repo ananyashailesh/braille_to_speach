@@ -166,6 +166,32 @@ const braillePatterns = {
     '23456': '⠾', '123456': '⠿'
 };
 
+// Reverse mapping: Unicode Braille to English
+const unicodeBrailleToEnglish = {
+    '⠁': 'a', '⠃': 'b', '⠉': 'c', '⠙': 'd', '⠑': 'e', '⠋': 'f',
+    '⠛': 'g', '⠓': 'h', '⠊': 'i', '⠚': 'j', '⠅': 'k', '⠇': 'l',
+    '⠍': 'm', '⠝': 'n', '⠕': 'o', '⠏': 'p', '⠟': 'q', '⠗': 'r',
+    '⠎': 's', '⠞': 't', '⠥': 'u', '⠧': 'v', '⠺': 'w', '⠭': 'x',
+    '⠽': 'y', '⠵': 'z', '⠀': ' ', '⠄': ',', '⠂': '\'', '⠐': '"', 
+    '⠨': '.', '⠲': '!', '⠦': '?', '⠒': ':', '⠆': ';', '⠤': '-'
+};
+
+// Function to convert Unicode Braille text to English
+function convertBrailleToEnglish(text) {
+    let result = '';
+    for (let char of text) {
+        if (unicodeBrailleToEnglish[char]) {
+            result += unicodeBrailleToEnglish[char];
+        } else if (char === ' ' || char === '\n' || char === '\t') {
+            result += char;
+        } else {
+            // Keep unknown characters as is
+            result += char;
+        }
+    }
+    return result;
+}
+
 dotButtons.forEach(button => {
     button.addEventListener('click', () => {
         const dot = button.dataset.dot;
@@ -257,12 +283,20 @@ convertButton.addEventListener('click', () => {
         return;
     }
 
-    // Display converted text
-    convertedTextDiv.textContent = text;
+    // Check if the text contains Unicode Braille characters and convert
+    const hasBrailleChars = /[\u2800-\u28FF]/.test(text);
+    let textToSpeak = text;
+    
+    if (hasBrailleChars) {
+        textToSpeak = convertBrailleToEnglish(text);
+        convertedTextDiv.textContent = textToSpeak;
+    } else {
+        convertedTextDiv.textContent = text;
+    }
     
     // Speak the text
     if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
         utterance.rate = 0.9;
         utterance.pitch = 1;
         utterance.volume = 1;
@@ -367,7 +401,15 @@ function stopVisualization() {
 function updateConvertedText() {
     const text = brailleInput.value.trim();
     if (text) {
-        convertedTextDiv.textContent = text;
+        // Check if the text contains Unicode Braille characters
+        const hasBrailleChars = /[\u2800-\u28FF]/.test(text);
+        if (hasBrailleChars) {
+            // Convert Braille to English
+            const englishText = convertBrailleToEnglish(text);
+            convertedTextDiv.textContent = englishText;
+        } else {
+            convertedTextDiv.textContent = text;
+        }
     }
 }
 
@@ -384,7 +426,18 @@ playBtn.addEventListener('click', () => {
             isPlaying = true;
             startVisualization();
         } else if (!window.speechSynthesis.speaking) {
-            const utterance = new SpeechSynthesisUtterance(text);
+            // Check if the text contains Unicode Braille characters and convert
+            const hasBrailleChars = /[\u2800-\u28FF]/.test(text);
+            let textToSpeak = text;
+            
+            if (hasBrailleChars) {
+                textToSpeak = convertBrailleToEnglish(text);
+                convertedTextDiv.textContent = textToSpeak;
+            } else {
+                convertedTextDiv.textContent = text;
+            }
+            
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
             utterance.rate = 0.9;
             window.speechSynthesis.speak(utterance);
             isPlaying = true;
